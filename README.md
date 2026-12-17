@@ -1,120 +1,151 @@
-![nvim screenshot](./images/screenshot-neovim.png)
+![Configuração do Neovim](./images/screenshot-neovim.png)
 
-# Gabriel Hamasaki's dotfiles
+# Dotfiles do Gabriel
 
-My personal dotfiles, used daily on **WSL2 (Ubuntu)**.
+Configurações pessoais para desenvolvimento, usadas principalmente no **WSL2 com Ubuntu**. O repositório é gerenciado pelo [chezmoi](https://www.chezmoi.io/).
 
-> Based on [Takuya's dotfiles](https://github.com/craftzdog/dotfiles) by [Takuya Matsuyama (@craftzdog)](https://github.com/craftzdog).
-> Huge thanks to him for sharing his setup — most of the configuration here is his work.
+Este setup reúne configurações de Fish, Git, Neovim, tmux, Ghostty e PowerShell, além de automatizar a instalação de ferramentas de desenvolvimento e o ambiente local dos projetos de infraestrutura.
 
-**Warning**: Don’t blindly use my settings unless you know what that entails. Use at your own risk!
+> A configuração original do Neovim e parte dos dotfiles foram baseadas no trabalho de [Takuya Matsuyama (@craftzdog)](https://github.com/craftzdog/dotfiles). Obrigado por compartilhar!
 
-## Contents
+## Instalação rápida: Ubuntu / WSL2
 
-Managed with [chezmoi](https://www.chezmoi.io/).
-
-- Neovim config
-- tmux config
-- Ghostty config
-- git and lazygit config
-- fish config
-- PowerShell config
-- Homebrew, apt, Scoop and winget package lists
-
-## Install (WSL2 / Ubuntu)
+Execute no Ubuntu/WSL:
 
 ```sh
-# Installs chezmoi, prompts for name/email/GitHub username, and applies this repo's setup
 sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply gabehamasaki
 ```
 
-On Ubuntu, the command installs:
+O chezmoi perguntará seu nome, e-mail e usuário do GitHub. O setup usa `sudo` para instalar pacotes e configurar serviços. Para a instalação do Docker no WSL, o systemd precisa estar habilitado em `/etc/wsl.conf`:
 
-- `apt-packages.txt`, including the complete PHP, Python, Ruby and native build prerequisites.
-- Every version in `.tool-versions` via asdf: PHP, Node.js, Go, Rust/Cargo, Java 21/25, Maven, Gradle and Quarkus CLI.
-- Every tool in `~/.config/mise/config.toml`: Bun, ghq, Python, Ruby, Helm, kubectl and Kustomize.
-- Docker Engine, GitHub CLI, Ansible and its collections, Tailscale, kubeseal, Neovim, lazygit, Claude Code, OpenCode, other global npm packages and Fish plugins.
-- `~/www/hinfra` and the private `~/www/hinfra-workloads` clone, plus the local `hinfra` CLI and its config.
-- Neovim plugins, language servers and Treesitter parsers automatically on Neovim's first start.
-- Fish becomes the default login shell after apt installs it; open a new WSL/terminal session to start using it.
+```ini
+[boot]
+systemd=true
+```
 
-The private workloads clone prompts for GitHub web authentication when needed. The cluster kubeconfig is intentionally not downloaded or generated: put the private `vps-1.kubeconfig` at `~/www/hinfra/.secrets/vps-1.kubeconfig`, then connect to the tailnet with `tsup`. The other package manifests are also applied on their platforms: `Brewfile` on macOS, and `scoop.json`/`winget.json` on Windows.
+Depois de habilitá-lo, reinicie a distribuição pelo Windows com `wsl --shutdown` e execute o comando de instalação novamente.
 
-Docker Engine runs natively (no Docker Desktop): `run_once_after_install-docker.sh` adds Docker's official apt repo, installs `docker-ce` + buildx/compose plugins, adds you to the `docker` group and enables the service via systemd. On WSL, enable `[boot] systemd=true` in `/etc/wsl.conf`. Log out/in (or `wsl --shutdown`) afterwards to use Docker without sudo.
+### O que é instalado no Ubuntu
 
-GitHub CLI comes from its official apt repo (`run_once_after_install-gh.sh`), since the distro package is outdated. The setup authenticates it interactively only when it needs access to the private workloads repository.
+- Pacotes do `apt-packages.txt`, incluindo compiladores e pré-requisitos nativos de PHP, Python e Ruby.
+- Versões do `.tool-versions` via asdf: PHP, Node.js, Go, Rust/Cargo, Java, Maven, Gradle e Quarkus CLI.
+- Ferramentas do mise: Bun, ghq, Python, Ruby, Helm, kubectl e Kustomize.
+- Docker Engine, GitHub CLI, Ansible e collections, Tailscale, kubeseal, Neovim, lazygit e plugins do Fish.
+- Claude Code, OpenCode e ferramentas globais de npm.
+- Repositórios de infraestrutura em `~/www`, CLI `hinfra` e sua configuração local.
+- Fish como shell de login, após sua instalação.
 
-On WSL2, the GitHub SSH setup can use the Windows 1Password SSH agent without copying private keys into Linux. Enable **Settings → Developer → Use the SSH agent** in the Windows 1Password app and create or select an SSH key there. On the next `chezmoi apply`, the setup registers the selected public key with GitHub and configures Git to use Windows OpenSSH; `wssh -T git@github.com` tests the connection. If multiple keys are available, it asks which one to register. GitHub CLI may request permission to manage SSH keys once.
+O hook do Fish instala os plugins e configura o prompt. O Neovim instala seus plugins, parsers Tree-sitter e ferramentas LSP na primeira inicialização.
 
-Neovim >= 0.12 and lazygit are not on apt, so `run_once_after_install-nvim-deps.sh` installs them from GitHub releases (Neovim into `/opt`, lazygit into `~/.local/bin`). `tree-sitter-cli` and the language servers are installed by mason on first nvim start.
+## Acessos que precisam da sua conta
 
-Java: jdtls (mason) needs JDK 25 to run, so keep a `temurin-25*` JDK in `.tool-versions`; projects can use 21 (`after/lsp/jdtls.lua` registers both).
+Alguns recursos exigem autenticação ou arquivos privados; o setup não inventa nem versiona esses dados:
 
-Machine-specific fish settings (asdf, PATH tweaks, etc.) go in `~/.config/fish/config-local.fish`, which is not tracked.
+- **GitHub:** o clone privado de `hinfra-workloads` inicia o login web do `gh` se necessário.
+- **Chave SSH / 1Password no WSL:** ative o SSH Agent em *Settings → Developer → Use the SSH agent* no 1Password para Windows. No próximo `chezmoi apply`, a chave pública disponível pode ser registrada no GitHub; a chave privada não é copiada para o WSL. O usuário precisa autorizar o escopo do GitHub CLI quando solicitado.
+- **Tailscale:** conecte à sua conta com `tsup`.
+- **Kubeconfig:** coloque o kubeconfig válido em `~/www/hinfra/.secrets/vps-1.kubeconfig`, com permissão `600`. Esse arquivo contém credenciais e não deve ser enviado ao Git. Para o cluster atual, use no campo `server` o endpoint HTTPS que funciona para o seu VPS, por exemplo `https://<host-do-vps>:6443`.
+- **SSH para o VPS:** configure seu destino no Fish uma vez: `set -U HINFRA_VPS_HOST usuario@host-do-vps`. Use o nome DNS/IP e o usuário SSH fornecidos pela Hostinger. No WSL, o atalho usa o OpenSSH do Windows para aproveitar o agente 1Password.
 
-### WSL notes
+## Atalhos do Fish (Linux)
 
-- Install a Nerd Font (e.g. BlexMono Nerd Font) on **Windows** and select it in Windows Terminal, otherwise icons render as boxes.
+### Projetos e navegação
 
-### Infrastructure shortcuts
+| Atalho | Ação |
+| --- | --- |
+| `cwww` | Ir para `~/www` |
+| `cinfra` | Ir para `~/www/hinfra` |
+| `cworkloads` | Ir para `~/www/hinfra-workloads` |
+| `Ctrl+F` | Abrir seletor fuzzy de diretórios e repositórios |
 
-- `cwww`, `cinfra`, `cworkloads` - move to `~/www` or either repository.
-- `k`, `kgp`, `kgs`, `kgd`, `kctx`, `kns` - common kubectl commands.
-- `kprod <args...>` - run kubectl against the hinfra kubeconfig without changing the default context.
-- `tsup`, `tsstatus` - connect to Tailscale and check its status.
+### Infraestrutura, Tailscale e Kubernetes
 
-The local `hinfra` CLI config points to both repositories and selects `workloads-root` for ArgoCD operations.
-The `ghq` cache and `gwq` worktrees are rooted under `~/www` as well.
+| Atalho | Ação |
+| --- | --- |
+| `vps [args...]` | Conectar ao VPS configurado em `HINFRA_VPS_HOST`; argumentos extras são passados ao SSH |
+| `tsup` / `tsstatus` / `tsip` | Conectar ao Tailscale / ver status / mostrar IP Tailscale |
+| `k` | Executar kubectl com o contexto padrão |
+| `kctx` / `kctxs` | Mostrar contexto atual / listar contextos |
+| `kgp`, `kgs`, `kgd` | Listar pods, services ou deployments no contexto padrão |
+| `kgpa`, `kgn` | Listar pods em todos os namespaces / listar nós |
+| `kns <namespace>` | Trocar o namespace do contexto padrão |
+| `kprod <comando...>` | Executar kubectl usando exclusivamente o kubeconfig de `hinfra` |
+| `kpctx`, `kpno` | Contexto atual e nós usando o kubeconfig de produção |
+| `kpp`, `kps`, `kpd`, `kpns`, `kpi` | Pods, services, deployments, namespaces e ingress no contexto de produção |
+| `kppa`, `kpsa`, `kpda` | Pods, services ou deployments de todos os namespaces em produção |
+| `kpl <pod>`, `kpdesc <tipo> <nome>`, `kpev` | Logs em follow, descrição de recurso e eventos recentes de produção |
 
-## Neovim setup
+Exemplos:
 
-### Requirements
+```fish
+set -U HINFRA_VPS_HOST usuario@host-do-vps
+vps
+kprod get nodes
+kprod get pods -n argocd
+kpctx
+kpp -n argocd
+kpl meu-pod -n argocd
+kpdesc deployment meu-deployment -n argocd
+```
 
-- Neovim >= **0.12** (plugins are managed with the built-in `vim.pack`)
-- Git
-- [lazygit](https://github.com/jesseduffield/lazygit) **_(optional)_**
-- [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter) and a **C** compiler for `nvim-treesitter`
-- for the [snacks.nvim](https://github.com/folke/snacks.nvim) picker:
-  - **live grep**: [ripgrep](https://github.com/BurntSushi/ripgrep)
-  - **find files**: [fd](https://github.com/sharkdp/fd)
-- a terminal that supports true color and _undercurl_
-- [Solarized Osaka](https://github.com/craftzdog/solarized-osaka.nvim)
+`kprod` não altera o contexto padrão do kubectl. Ele falha com uma mensagem explícita se o kubeconfig não estiver no caminho esperado.
 
-## Terminal setup
+### Git, Docker e ferramentas de código
 
-- [tmux](https://github.com/tmux/tmux) - Terminal multiplexer
-- [Ghostty](https://ghostty.org/) - Terminal emulator (macOS/Linux desktop)
+| Atalho | Ação |
+| --- | --- |
+| `gs` / `gl` / `lg` | Status Git / histórico compacto / lazygit |
+| `d` / `dc` / `dps` | Docker / Docker Compose / containers em execução |
+| `dcu` / `dcd` / `dcl` | Compose up em background / down / logs em follow |
+| `ccode` / `ocode` | Claude Code / OpenCode |
 
-## Shell setup
+O Git também tem aliases como `g st`, `g co`, `g ci`, `g ps` e `g pl` (status, checkout, commit, push e pull).
 
-- [Fish shell](https://fishshell.com/)
-- [Fisher](https://github.com/jorgebucaran/fisher) - Plugin manager
-- [Tide](https://github.com/IlanCosman/tide) - Shell theme
-- [z for fish](https://github.com/jethrokuan/z) - Directory jumping
-- [Eza](https://github.com/eza-community/eza) - `ls` replacement
-- [ghq](https://github.com/x-motemen/ghq) - Local Git repository organizer
-- [fzf](https://github.com/PatrickF1/fzf.fish) - Interactive filtering
+## Outros sistemas
 
-## Keeping up with upstream
+O foco do setup automatizado de um comando é Ubuntu/WSL2. As configurações de pacotes para outras plataformas ficam nos manifests:
+
+- **macOS:** `Brewfile`, aplicado por `run_onchange_install-homebrew-packages.sh.tmpl`.
+- **Windows:** `scoop.json` e `winget.json`, aplicados pelos scripts PowerShell do chezmoi.
+
+O Fish Linux contém os atalhos de infraestrutura descritos acima. A configuração de Fish para macOS e Windows mantém ajustes específicos de cada plataforma.
+
+## Organização do repositório
+
+- `dot_config/`: configurações de Fish, Git, mise, Neovim, tmux, Ghostty, lazygit e outras ferramentas.
+- `dot_tool-versions`: versões de linguagens e toolchains gerenciadas pelo asdf.
+- `apt-packages.txt`, `Brewfile`, `scoop.json`, `winget.json`: manifests de pacotes por plataforma.
+- `run_*`: automações idempotentes do chezmoi para instalar dependências e preparar os ambientes.
+- `bin/`: utilitários pessoais instalados no `PATH`.
+
+## Atualizar e aplicar
+
+Para atualizar a cópia-fonte e aplicar as mudanças:
 
 ```sh
-chezmoi cd
-git fetch upstream   # upstream = https://github.com/craftzdog/dotfiles
-git merge upstream/master
+chezmoi update
+```
+
+Para reaplicar apenas as configurações já disponíveis localmente:
+
+```sh
 chezmoi apply
 ```
 
-## Learn more (by Takuya)
+Para revisar o que será alterado antes de aplicar:
 
-1. [My Neovim setup](https://www.youtube.com/watch?v=fFHlfbKVi30)
-   - [Article version](https://www.devas.life/effective-neovim-setup-for-web-development-towards-2024/)
-1. [My dev workflow using tmux and vim](https://www.youtube.com/watch?v=sSOfr2MtRU8&list=PLxQA0uNgQDCICMRwlOzWAZBPL05XBC_br&index=10)
-1. [A productive command-line Git workflow for indie app developers](https://www.youtube.com/watch?v=qKpY7t5m35k&list=PLxQA0uNgQDCICMRwlOzWAZBPL05XBC_br&index=4)
-   - [Blogpost](https://dev.to/craftzdog/a-productive-command-line-git-workflow-for-indie-app-developers-k7d)
-1. [My Fish shell workflow for coding](https://www.youtube.com/watch?v=KKxhf50FIPI)
+```sh
+chezmoi diff
+```
 
-Check out his app [Inkdrop](https://www.inkdrop.app/) and his newsletter [devas.life](https://www.devas.life/).
+Configurações específicas da máquina podem ser colocadas em `~/.config/fish/config-local.fish`, que não é gerenciado pelo chezmoi.
 
-## Author
+## Neovim e terminal
+
+- Neovim 0.12+ usa o gerenciador de plugins integrado `vim.pack`.
+- Ghostty e tmux são os terminais e multiplexador usados neste setup.
+- No WSL, instale uma Nerd Font no Windows Terminal (por exemplo, BlexMono Nerd Font) para exibir os ícones.
+
+## Créditos
 
 Gabriel Hamasaki — [@gabehamasaki](https://github.com/gabehamasaki)
