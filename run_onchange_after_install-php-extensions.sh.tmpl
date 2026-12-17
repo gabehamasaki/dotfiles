@@ -4,9 +4,14 @@
 # .tool-versions hash: {{ include "dot_tool-versions" | sha256sum }}
 set -e
 
-PATH="$HOME/.asdf/shims:$PATH"
-PATH="$HOME/go/bin:$PATH"
+PATH="$HOME/go/bin:$HOME/.asdf/shims:$PATH"
+export PATH
 EXTENSIONS="redis"
+
+if ! command -v asdf >/dev/null 2>&1; then
+  echo "install-php-extensions: asdf is not on PATH; re-run the asdf tools setup" >&2
+  exit 1
+fi
 
 if ! command -v php >/dev/null 2>&1 || ! command -v phpize >/dev/null 2>&1; then
   echo "install-php-extensions: PHP/phpize not available after asdf install" >&2
