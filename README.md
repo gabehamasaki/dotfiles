@@ -14,7 +14,6 @@ My personal dotfiles, used daily on **WSL2 (Ubuntu)**.
 Managed with [chezmoi](https://www.chezmoi.io/).
 
 - Neovim config
-- [herdr](https://herdr.dev/) config (terminal workspace manager for AI agents)
 - tmux config
 - Ghostty config
 - git and lazygit config
@@ -25,25 +24,26 @@ Managed with [chezmoi](https://www.chezmoi.io/).
 ## Install (WSL2 / Ubuntu)
 
 ```sh
-# chezmoi
-sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin
-
-# Clone and apply (prompts for name, email and GitHub user; runs apt and npm installs)
-~/.local/bin/chezmoi init --apply gabehamasaki
-
-# Fish plugins (Fisher, Tide, z, fzf.fish, ...) and Tide style (Lean, two lines, many icons)
-# already run by chezmoi (run_once_after_setup-fish.sh) after apply
-
-# herdr
-curl -fsSL https://herdr.dev/install.sh | sh
-
-# asdf (Go binary) - needed by run_onchange_install-asdf-tools.sh, which installs the versions in .tool-versions (Java 21/25, Maven, Gradle, Quarkus CLI, ...)
-go install github.com/asdf-vm/asdf/cmd/asdf@v0.20.0
+# Installs chezmoi, prompts for name/email/GitHub username, and applies this repo's setup
+sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply gabehamasaki
 ```
 
-Docker Engine runs natively in WSL (no Docker Desktop): `run_once_after_install-docker.sh` adds Docker's official apt repo, installs `docker-ce` + buildx/compose plugins, adds you to the `docker` group and enables the service via systemd (needs `[boot] systemd=true` in `/etc/wsl.conf`). Log out/in (or `wsl --shutdown`) afterwards to use `docker` without sudo.
+On Ubuntu, the command installs:
 
-GitHub CLI comes from its official apt repo (`run_once_after_install-gh.sh`), since the distro package is outdated. Run `gh auth login` once afterwards.
+- `apt-packages.txt`, including the complete PHP, Python, Ruby and native build prerequisites.
+- Every version in `.tool-versions` via asdf: PHP, Node.js, Go, Rust/Cargo, Java 21/25, Maven, Gradle and Quarkus CLI.
+- Every tool in `~/.config/mise/config.toml`: Bun, ghq, Python, Ruby, Helm, kubectl and Kustomize.
+- Docker Engine, GitHub CLI, Ansible and its collections, Tailscale, kubeseal, Neovim, lazygit, global npm packages and Fish plugins.
+- `~/www/hinfra` and the private `~/www/hinfra-workloads` clone, plus the local `hinfra` CLI and its config.
+- Neovim plugins, language servers and Treesitter parsers automatically on Neovim's first start.
+
+The private workloads clone prompts for GitHub web authentication when needed. The cluster kubeconfig is intentionally not downloaded or generated: put the private `vps-1.kubeconfig` at `~/www/hinfra/.secrets/vps-1.kubeconfig`, then connect to the tailnet with `tsup`. The other package manifests are also applied on their platforms: `Brewfile` on macOS, and `scoop.json`/`winget.json` on Windows.
+
+Docker Engine runs natively (no Docker Desktop): `run_once_after_install-docker.sh` adds Docker's official apt repo, installs `docker-ce` + buildx/compose plugins, adds you to the `docker` group and enables the service via systemd. On WSL, enable `[boot] systemd=true` in `/etc/wsl.conf`. Log out/in (or `wsl --shutdown`) afterwards to use Docker without sudo.
+
+GitHub CLI comes from its official apt repo (`run_once_after_install-gh.sh`), since the distro package is outdated. The setup authenticates it interactively only when it needs access to the private workloads repository.
+
+On WSL2, the GitHub SSH setup can use the Windows 1Password SSH agent without copying private keys into Linux. Enable **Settings → Developer → Use the SSH agent** in the Windows 1Password app and create or select an SSH key there. On the next `chezmoi apply`, the setup registers the selected public key with GitHub and configures Git to use Windows OpenSSH; `wssh -T git@github.com` tests the connection. If multiple keys are available, it asks which one to register. GitHub CLI may request permission to manage SSH keys once.
 
 Neovim >= 0.12 and lazygit are not on apt, so `run_once_after_install-nvim-deps.sh` installs them from GitHub releases (Neovim into `/opt`, lazygit into `~/.local/bin`). `tree-sitter-cli` and the language servers are installed by mason on first nvim start.
 
@@ -54,7 +54,16 @@ Machine-specific fish settings (asdf, PATH tweaks, etc.) go in `~/.config/fish/c
 ### WSL notes
 
 - Install a Nerd Font (e.g. BlexMono Nerd Font) on **Windows** and select it in Windows Terminal, otherwise icons render as boxes.
-- herdr `prefix+o` opens the current directory with `explorer.exe`.
+
+### Infrastructure shortcuts
+
+- `cwww`, `cinfra`, `cworkloads` - move to `~/www` or either repository.
+- `k`, `kgp`, `kgs`, `kgd`, `kctx`, `kns` - common kubectl commands.
+- `kprod <args...>` - run kubectl against the hinfra kubeconfig without changing the default context.
+- `tsup`, `tsstatus` - connect to Tailscale and check its status.
+
+The local `hinfra` CLI config points to both repositories and selects `workloads-root` for ArgoCD operations.
+The `ghq` cache and `gwq` worktrees are rooted under `~/www` as well.
 
 ## Neovim setup
 
@@ -72,7 +81,6 @@ Machine-specific fish settings (asdf, PATH tweaks, etc.) go in `~/.config/fish/c
 
 ## Terminal setup
 
-- [herdr](https://herdr.dev/) - Workspace manager for running AI coding agents side by side, with tmux-style keybindings (prefix `ctrl+t`)
 - [tmux](https://github.com/tmux/tmux) - Terminal multiplexer
 - [Ghostty](https://ghostty.org/) - Terminal emulator (macOS/Linux desktop)
 

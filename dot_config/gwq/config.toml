@@ -1,5 +1,5 @@
 [worktree]
-basedir = "~/Developments/gwq"
+basedir = "~/www/gwq"
 auto_mkdir = true
 
 [naming]

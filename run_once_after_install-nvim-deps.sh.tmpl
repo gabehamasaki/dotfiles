@@ -1,3 +1,4 @@
+{{- if and (eq .chezmoi.os "linux") (or (eq .chezmoi.osRelease.id "debian") (eq .chezmoi.osRelease.id "ubuntu")) -}}
 #!/bin/sh
 # Neovim >= 0.12 and lazygit are not available on apt (Ubuntu 24.04), so they come from GitHub releases.
 set -e
@@ -20,3 +21,4 @@ if [ ! -x "$HOME/.local/bin/lazygit" ]; then
   tar -C "$HOME/.local/bin" -xzf /tmp/lazygit.tar.gz lazygit
   rm /tmp/lazygit.tar.gz
 fi
+{{- end -}}

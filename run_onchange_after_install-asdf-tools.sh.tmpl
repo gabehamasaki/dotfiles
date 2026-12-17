@@ -1,0 +1,23 @@
+{{- if and (eq .chezmoi.os "linux") (or (eq .chezmoi.osRelease.id "debian") (eq .chezmoi.osRelease.id "ubuntu")) -}}
+#!/bin/sh
+# .tool-versions hash: {{ include "dot_tool-versions" | sha256sum }}
+
+set -e
+
+PATH="$HOME/go/bin:$HOME/.asdf/shims:$PATH"
+
+if ! command -v go >/dev/null; then
+  echo "go not found: install the apt packages first and re-run chezmoi apply" >&2
+  exit 1
+fi
+
+if ! command -v asdf >/dev/null; then
+  go install github.com/asdf-vm/asdf/cmd/asdf@v0.20.0
+fi
+
+for plugin in $(awk '{print $1}' "$HOME/.tool-versions"); do
+  asdf plugin list | grep -qx "$plugin" || asdf plugin add "$plugin"
+done
+
+asdf install
+{{- end -}}

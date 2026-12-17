@@ -48,6 +48,10 @@ switch (uname)
         source $ROOT_PATH/config-windows.fish
 end
 
+if type -q mise
+    mise activate fish | source
+end
+
 set LOCAL_CONFIG $ROOT_PATH/config-local.fish
 if test -f $LOCAL_CONFIG
     source $LOCAL_CONFIG

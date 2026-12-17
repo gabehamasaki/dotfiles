@@ -1,0 +1,73 @@
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") -}}
+#!/bin/sh
+set -eu
+
+PATH="$HOME/.local/bin:$HOME/go/bin:$HOME/.asdf/shims:$PATH"
+export PATH
+
+WORKSPACE_ROOT="$HOME/www"
+INFRA_DIR="$WORKSPACE_ROOT/hinfra"
+WORKLOADS_DIR="$WORKSPACE_ROOT/hinfra-workloads"
+
+mkdir -p "$WORKSPACE_ROOT"
+
+ensure_repo() {
+  slug="$1"
+  directory="$2"
+  clone_method="$3"
+
+  if [ -d "$directory/.git" ]; then
+    remote=$(git -C "$directory" remote get-url origin 2>/dev/null || true)
+    case "$remote" in
+      "https://github.com/$slug.git"|"https://github.com/$slug"|"git@github.com:$slug.git"|"git@github.com:$slug"|"ssh://git@github.com/$slug.git"|"ssh://git@github.com/$slug")
+        return
+        ;;
+      *)
+        echo "setup-infra-workspaces: $directory is already a different Git repository ($remote)" >&2
+        exit 1
+        ;;
+    esac
+  fi
+
+  if [ -e "$directory" ]; then
+    echo "setup-infra-workspaces: refusing to overwrite $directory" >&2
+    exit 1
+  fi
+
+  if [ "$clone_method" = gh ]; then
+    gh repo clone "$slug" "$directory"
+  else
+    git clone "https://github.com/$slug.git" "$directory"
+  fi
+}
+
+ensure_repo gabehamasaki/hinfra "$INFRA_DIR" git
+if [ ! -e "$INFRA_DIR/.secrets" ]; then
+  mkdir -m 700 "$INFRA_DIR/.secrets"
+elif [ ! -d "$INFRA_DIR/.secrets" ]; then
+  echo "setup-infra-workspaces: $INFRA_DIR/.secrets exists but is not a directory" >&2
+  exit 1
+fi
+
+# Install the local prerequisites maintained by the hinfra repository itself.
+(cd "$INFRA_DIR" && ./scripts/setup-local-tools.sh)
+
+if ! gh auth status --hostname github.com >/dev/null 2>&1; then
+  gh auth login --hostname github.com --git-protocol https --web
+fi
+gh auth setup-git --hostname github.com
+
+ensure_repo gabehamasaki/hinfra-workloads "$WORKLOADS_DIR" gh
+
+mkdir -p "$HOME/.local/bin"
+make -C "$INFRA_DIR/tools/hinfra" install
+
+HINFRA_CONFIG_DIR="$HOME/.config/hinfra"
+HINFRA_CONFIG="$HINFRA_CONFIG_DIR/config.yaml"
+if [ ! -e "$HINFRA_CONFIG" ]; then
+  mkdir -p "$HINFRA_CONFIG_DIR"
+  printf 'infraRepo: %s\nworkloadsRepo: %s\nargocdRootApp: workloads-root\n' \
+    "$INFRA_DIR" "$WORKLOADS_DIR" > "$HINFRA_CONFIG"
+  chmod 600 "$HINFRA_CONFIG"
+fi
+{{- end -}}

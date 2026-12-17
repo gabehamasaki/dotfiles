@@ -3,7 +3,9 @@ bun = "latest"
 ghq = "latest"
 python = "latest"
 ruby = "latest"
-rust = "latest"
+helm = "latest"
+kubectl = "latest"
+kustomize = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node"]
