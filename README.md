@@ -36,6 +36,7 @@ On Ubuntu, the command installs:
 - Docker Engine, GitHub CLI, Ansible and its collections, Tailscale, kubeseal, Neovim, lazygit, Claude Code, OpenCode, other global npm packages and Fish plugins.
 - `~/www/hinfra` and the private `~/www/hinfra-workloads` clone, plus the local `hinfra` CLI and its config.
 - Neovim plugins, language servers and Treesitter parsers automatically on Neovim's first start.
+- Fish becomes the default login shell after apt installs it; open a new WSL/terminal session to start using it.
 
 The private workloads clone prompts for GitHub web authentication when needed. The cluster kubeconfig is intentionally not downloaded or generated: put the private `vps-1.kubeconfig` at `~/www/hinfra/.secrets/vps-1.kubeconfig`, then connect to the tailnet with `tsup`. The other package manifests are also applied on their platforms: `Brewfile` on macOS, and `scoop.json`/`winget.json` on Windows.
 
