@@ -5,6 +5,7 @@
 set -e
 
 PATH="$HOME/go/bin:$HOME/.asdf/shims:$PATH"
+export PATH
 
 if ! command -v go >/dev/null; then
   echo "go not found: install the apt packages first and re-run chezmoi apply" >&2
@@ -12,7 +13,13 @@ if ! command -v go >/dev/null; then
 fi
 
 if ! command -v asdf >/dev/null; then
-  go install github.com/asdf-vm/asdf/cmd/asdf@v0.20.0
+  mkdir -p "$HOME/go/bin"
+  GOBIN="$HOME/go/bin" go install github.com/asdf-vm/asdf/cmd/asdf@v0.20.0
+fi
+
+if ! command -v asdf >/dev/null; then
+  echo "asdf install failed: expected it at $HOME/go/bin/asdf" >&2
+  exit 1
 fi
 
 for plugin in $(awk '{print $1}' "$HOME/.tool-versions"); do
