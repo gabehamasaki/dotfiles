@@ -25,6 +25,8 @@ require("mason-tool-installer").setup({
 		"twig-cs-fixer",
 		"html-lsp",
 		"json-lsp",
+		"css-lsp",
+		"glsl_analyzer",
 		"pint",
 		"blade-formatter",
 		"laravel-ls",
