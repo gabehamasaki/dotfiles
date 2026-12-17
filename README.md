@@ -70,7 +70,10 @@ Alguns recursos exigem autenticação ou arquivos privados; o setup não inventa
 | `kgpa`, `kgn` | Listar pods em todos os namespaces / listar nós |
 | `kns <namespace>` | Trocar o namespace do contexto padrão |
 | `kprod <comando...>` | Executar kubectl usando exclusivamente o kubeconfig de `hinfra` |
-| `kpctx`, `kpno`, `kppa`, `kpsa`, `kpda` | Contexto, nós, pods, services ou deployments usando o kubeconfig de produção |
+| `kpctx`, `kpno` | Contexto atual e nós usando o kubeconfig de produção |
+| `kpp`, `kps`, `kpd`, `kpns`, `kpi` | Pods, services, deployments, namespaces e ingress no contexto de produção |
+| `kppa`, `kpsa`, `kpda` | Pods, services ou deployments de todos os namespaces em produção |
+| `kpl <pod>`, `kpdesc <tipo> <nome>`, `kpev` | Logs em follow, descrição de recurso e eventos recentes de produção |
 
 Exemplos:
 
@@ -80,6 +83,9 @@ vps
 kprod get nodes
 kprod get pods -n argocd
 kpctx
+kpp -n argocd
+kpl meu-pod -n argocd
+kpdesc deployment meu-deployment -n argocd
 ```
 
 `kprod` não altera o contexto padrão do kubectl. Ele falha com uma mensagem explícita se o kubeconfig não estiver no caminho esperado.
