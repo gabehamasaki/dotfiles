@@ -33,7 +33,7 @@ On Ubuntu, the command installs:
 - `apt-packages.txt`, including the complete PHP, Python, Ruby and native build prerequisites.
 - Every version in `.tool-versions` via asdf: PHP, Node.js, Go, Rust/Cargo, Java 21/25, Maven, Gradle and Quarkus CLI.
 - Every tool in `~/.config/mise/config.toml`: Bun, ghq, Python, Ruby, Helm, kubectl and Kustomize.
-- Docker Engine, GitHub CLI, Ansible and its collections, Tailscale, kubeseal, Neovim, lazygit, global npm packages and Fish plugins.
+- Docker Engine, GitHub CLI, Ansible and its collections, Tailscale, kubeseal, Neovim, lazygit, Claude Code, OpenCode, other global npm packages and Fish plugins.
 - `~/www/hinfra` and the private `~/www/hinfra-workloads` clone, plus the local `hinfra` CLI and its config.
 - Neovim plugins, language servers and Treesitter parsers automatically on Neovim's first start.
 
