@@ -68,6 +68,28 @@ alias tsup 'sudo tailscale up'
 alias tsstatus 'tailscale status'
 alias tsip 'tailscale ip -4'
 
+if set -q tide_right_prompt_items
+    set -l right_items $tide_right_prompt_items
+    if contains -- kubectl $right_items
+        set right_items (string replace -- kubectl kprod $right_items)
+    else if not contains -- kprod $right_items
+        set -a right_items kprod
+    end
+    if not contains -- kprod $tide_right_prompt_items; or contains -- kubectl $tide_right_prompt_items
+        set -U tide_right_prompt_items $right_items
+    end
+end
+
+if set -q _tide_right_items
+    set -l active_right_items $_tide_right_items
+    if contains -- kubectl $active_right_items
+        set active_right_items (string replace -- kubectl kprod $active_right_items)
+    else if not contains -- kprod $active_right_items
+        set -a active_right_items kprod
+    end
+    set -g _tide_right_items $active_right_items
+end
+
 if test -x /mnt/c/Windows/System32/OpenSSH/ssh.exe
     alias wssh /mnt/c/Windows/System32/OpenSSH/ssh.exe
 end

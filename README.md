@@ -75,6 +75,8 @@ Alguns recursos exigem autenticação ou arquivos privados; o setup não inventa
 | `kppa`, `kpsa`, `kpda` | Pods, services ou deployments de todos os namespaces em produção |
 | `kpl <pod>`, `kpdesc <tipo> <nome>`, `kpev` | Logs em follow, descrição de recurso e eventos recentes de produção |
 
+O prompt Tide mostra o contexto selecionado no kubeconfig de produção, com o rótulo `prod`. Se esse arquivo não existir, o indicador tenta usar o kubeconfig padrão do kubectl, identificado como `k8s`. O indicador mostra o contexto selecionado, não verifica se o cluster está acessível.
+
 Exemplos:
 
 ```fish
